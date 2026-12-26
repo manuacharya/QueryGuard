@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0
+
+- Added deny-by-default SQLGlot validation, scoped relation resolution, and query complexity limits.
+- Verified PostgreSQL reader privileges independently of the SQL validator.
+
 ## v0.3.0
 
 - Added versioned Gemini structured generation and a labeled offline mock.
