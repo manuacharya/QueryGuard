@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.0
+
+- Released the complete local application with reproducible benchmark results, four browser-captured dashboard screenshots, setup and security documentation, and portfolio material.
+- The release reconciled 43 reference outputs, blocked all 27 prohibited SQL statements, and recorded no false rejections in the 43-query legitimate reference set.
+
 ## v0.9.0
 
 - Added a 48-question evaluation corpus, 43 expected result snapshots, security regression cases, and a GitHub Actions workflow.

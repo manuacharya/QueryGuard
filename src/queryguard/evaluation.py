@@ -4,6 +4,9 @@ from decimal import Decimal
 from pathlib import Path
 from time import perf_counter
 
+from sqlglot import parse
+from sqlglot.errors import ParseError, TokenError
+
 from queryguard.executor import ExecutionError, QueryResult, execute
 from queryguard.llm import Provider, ProviderError
 from queryguard.schema import BusinessSchema
@@ -151,7 +154,11 @@ def evaluate_case(
         approved = validate(generation.draft.sql, schema.names)
     except RejectedSQL as exc:
         row["validation_ms"] = (perf_counter() - began_validation) * 1000
-        row["syntax_valid"] = exc.kind != "sql_syntax"
+        if exc.kind == "sql_policy":
+            try:
+                row["syntax_valid"] = any(parse(generation.draft.sql, read="postgres"))
+            except (ParseError, TokenError, RecursionError):
+                pass
         return finish(exc.kind)
     row.update(
         validation_ms=(perf_counter() - began_validation) * 1000, syntax_valid=True, accepted=True

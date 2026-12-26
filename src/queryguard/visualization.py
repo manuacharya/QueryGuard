@@ -148,6 +148,9 @@ def make_figure(frame: pd.DataFrame, chart: Chart) -> go.Figure | None:
             )
         )
         figure.update_xaxes(type="date")
+        if len(data) <= 12:
+            tickformat = "%b %Y" if data.x.dt.day.eq(1).all() else "%b %d, %Y"
+            figure.update_xaxes(tickmode="array", tickvals=figure.data[0].x, tickformat=tickformat)
     elif chart.kind == "Bar":
         data = data.dropna()
         figure = go.Figure(go.Bar(x=data.x, y=data.y, marker_color=ACCENT))

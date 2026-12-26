@@ -52,3 +52,10 @@
 
 - Verified all 43 reference results against PostgreSQL and passed the complete 91-test suite. Local lint and formatting passed. Hosted GitHub Actions has not run.
 - Next milestone is benchmark measurement, documentation, and browser screenshots.
+
+## v1.0.0 completed
+
+- Completed automated benchmarking and browser capture against the running v1.0.0 app.
+- Passed 91 tests with PostgreSQL, Ruff lint and format checks, and pip dependency verification. Starlette emitted one AnyIO deprecation warning in its test client.
+- All 33 reported security checks passed. Five offline mock executions matched references. No Gemini credential was available for live model or quota verification.
+- Release completed and tagged locally. The repository and GitHub Actions workflow remain local pending publication approval.

@@ -2,7 +2,38 @@
 
 Ask Naturally. Query Safely. Understand Instantly.
 
-QueryGuard is a local database analytics project with a reproducible, entirely synthetic retail dataset.
+QueryGuard turns a business question into reviewed PostgreSQL, then shows the results, a suitable chart, and insights calculated from the returned data. The application runs locally against a reproducible synthetic retail dataset.
+
+![QueryGuard dashboard showing a completed retail query](docs/screenshots/ask-database.png)
+
+- **Ask Your Database** reviews generated SQL and executes the approved draft.
+- **Database Explorer** shows authorized schema metadata, join keys, bounded samples, and business definitions.
+- **Query History and Security** shows execution outcomes, rejection reasons, and filtered audit records.
+- **Evaluation and Benchmarks** shows verified results by provider and difficulty.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["Streamlit dashboard"] --> API["FastAPI"]
+    PG[("PostgreSQL retail data")] --> Schema["Authorized metadata and glossary"]
+    Schema --> Provider["Gemini or offline mock"]
+    API --> Provider
+    Provider --> Draft["Structured SQL draft"]
+    API --> Validator["SQLGlot validation"]
+    Draft --> Validator
+    Validator -->|approved| Reader["Read-only executor and timeouts"]
+    Reader --> PG
+    Reader --> Results["Bounded rows and verified insights"]
+    Results --> UI
+    Validator -->|rejected| Audit[("SQLite audit trail")]
+    Reader --> Audit
+    Audit --> API
+```
+
+Python 3.12 runs FastAPI, the Gemini SDK, Psycopg, SQLGlot, Pandas, Plotly, and Streamlit in one virtual environment. Docker Compose runs PostgreSQL. SQLite stores local audit history. Pytest and Ruff run in GitHub Actions.
+
+[Database entity relationships](docs/database.md) · [Business glossary](docs/business-glossary.md) · [Evaluation methodology](docs/evaluation.md) · [Benchmark report](benchmarks/REPORT.md)
 
 ## Local setup
 
@@ -30,6 +61,8 @@ Schema discovery uses the local reader identity. It exposes columns, types, prim
 
 The default mock provider returns deterministic fixtures for six of the project’s sample questions. It requests clarification for unspecified category comparison periods and for questions outside its fixture set. Responses identify the provider and prompt version. The reporting reference date is December 31, 2025. “Last quarter” refers to July through September 2025.
 
+Try “Which region generated the highest revenue?”, “Compare monthly sales during the last quarter”, or “Rank branches by revenue within each region”.
+
 For live generation, set `GEMINI_API_KEY` in the private `.env`, then run `python -m queryguard.llm` to list models accessible to your project. Check the project’s available quota and select a model that supports structured output. Set `GEMINI_MODEL` to its identifier and `QUERYGUARD_PROVIDER=gemini` for the API. [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [project rate limits](https://aistudio.google.com/rate-limit)
 
 ## SQL policy
@@ -55,8 +88,9 @@ curl -fsS http://127.0.0.1:8000/query \
 | `GET /schema` | Inspect relations, columns, keys, and the glossary. |
 | `POST /generate` | Generate and inspect a SQL draft using a `question`. |
 | `POST /validate` | Check supplied `sql` and return the normalized form if approved. |
-| `POST /query` | Supply a `question` or `sql` to generate where applicable, validate, and execute. |
-| `GET /history` | View recent audit records. Use `limit` between 1 and 200. |
+| `POST /query` | Execute an approved `draft_id`, or supply `question` or `sql` for validation and execution. |
+| `GET /sample/{name}` | Return up to 20 synthetic rows from an approved relation. |
+| `GET /history` and `GET /history.csv` | Read or export filtered, paginated audit records. |
 | `GET /statistics` | View attempt counts, policy rejections, execution errors, and average successful SQL latency. |
 
 The API executes the exact normalized statement returned by the validator. A server-side cursor fetches at most 501 rows by default and returns at most 500, with a truncation indicator. This keeps the aggregate and ranking semantics of the original statement. Numeric and date values that require an exact textual representation, including monetary decimals, use JSON strings. PostgreSQL timeouts cancel blocked or long-running statements and the connection is closed on completion or failure. If the HTTP client disconnects during a query, PostgreSQL’s configured limits continue to bound execution.
@@ -73,3 +107,28 @@ streamlit run src/queryguard/dashboard.py
 ```
 
 Open [the dashboard](http://127.0.0.1:8501) and select an example question to try the offline pipeline. The Query History and Security page shows local records, filters, rejection reasons, and per-page CSV export.
+
+[Database Explorer screenshot](docs/screenshots/database-explorer.png) · [Query History and Security screenshot](docs/screenshots/query-history.png) · [Evaluation and Benchmarks screenshot](docs/screenshots/evaluation.png)
+
+## Release verification
+
+```bash
+ruff check .
+ruff format --check .
+QUERYGUARD_TEST_POSTGRES=1 pytest -q
+python -m queryguard.benchmark --output /tmp/queryguard-results.json
+```
+
+The release benchmark checked 48 questions, reconciled 43 reference outputs, and blocked all 27 statements in the SQL security set. All 91 automated tests passed. The recorded measurements use the offline mock because live Gemini credentials were unavailable. Hosted CI can run after the repository is published.
+
+To run a bounded live evaluation, first confirm project quotas and configure Gemini, then supply `--live-max-questions` and a quota-appropriate `--live-delay` in seconds. The report records mock and live runs separately.
+
+The screenshots were captured with Playwright on a running local app. To reproduce them, install the `screenshots` extra, start the API with the mock provider and run the dashboard from the repository root, then run `python scripts/capture_dashboard.py`. The capture adds a rejected validation and an approved retail query to local audit history. [Playwright browser launch options](https://playwright.dev/python/docs/api/class-browsertype)
+
+## Known limitations
+
+- The offline provider answers its fixed fixture questions. Open-ended generation requires Gemini credentials, a compatible model, and project quota.
+- The validator supports a conservative PostgreSQL subset, and the dashboard summarizes only returned rows.
+- SQLite auditing and the localhost services are designed for one trusted operator using synthetic data. Multi-user or production use requires further review.
+
+[Release notes](CHANGELOG.md) · [Portfolio bullets and interview notes](docs/portfolio.md)

@@ -44,7 +44,13 @@ def insights_for(result: QueryResult) -> list[str]:
         before, after = as_decimal(previous[chart.y]), as_decimal(latest[chart.y])
         if before is not None and after is not None:
             direction = "increased" if after > before else "decreased"
-            period = f"from {previous[chart.x]} to {latest[chart.x]}"
+            labels = [
+                row["date"].date().isoformat()
+                if row["date"] == row["date"].normalize()
+                else row[chart.x]
+                for row in (previous, latest)
+            ]
+            period = f"from {labels[0]} to {labels[1]}"
             metric = label_for(chart.y)
             if after == before:
                 notes.append(f"{metric} stayed at {report_number(latest[chart.y])} {period}.")

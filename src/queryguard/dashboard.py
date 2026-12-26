@@ -82,7 +82,7 @@ def page_ask():
         st.subheader("SQL review")
         shown_sql = draft.get("validated_sql") or proposal["sql"]
         if shown_sql:
-            st.code(shown_sql, language="sql")
+            st.code(shown_sql, language="sql", wrap_lines=True, height=142)
         if draft["approved"]:
             st.success("Approved for read-only execution.")
             if st.button("Run approved query", type="primary"):
@@ -253,7 +253,7 @@ def page_history():
     record = record_ids[selected]
     if record["sql"]:
         with st.expander("Recorded SQL"):
-            st.code(record["sql"], language="sql")
+            st.code(record["sql"], language="sql", wrap_lines=True)
     if record["reason"]:
         st.caption(record["reason"])
     if st.button("Prepare history CSV"):
@@ -278,6 +278,7 @@ def page_evaluation():
     selected = st.selectbox("Provider run", list(runs), format_func=names.get)
     run = runs[selected]
     overall = run["summary"]
+    held_out = run["split"]["held_out"]
     live = report["live"]
     if selected == "mock":
         st.info(
@@ -289,7 +290,7 @@ def page_evaluation():
     first, second, third, fourth = st.columns(4)
     first.metric("Questions", overall["questions"])
     second.metric("Correct answers", f"{overall['correct']}/{overall['answerable']}")
-    third.metric("SQL executed", overall["executed"])
+    third.metric("Held-out correct", f"{held_out['correct']}/{held_out['answerable']}")
     fourth.metric(
         "Security checks", f"{report['security']['passed']}/{report['security']['total']}"
     )
@@ -303,7 +304,7 @@ def page_evaluation():
                 x=[name.title() for name, _ in breakdown],
                 y=[values["correct"] for _, values in breakdown],
                 text=[f"{values['correct']} / {values['answerable']}" for _, values in breakdown],
-                textposition="auto",
+                textposition="outside",
                 marker_color=ACCENT,
             )
         )
@@ -313,6 +314,7 @@ def page_evaluation():
             margin={"l": 45, "r": 10, "t": 15, "b": 30},
             yaxis_title="Correct answers",
         )
+        figure.update_yaxes(dtick=1, rangemode="tozero")
         st.plotly_chart(figure, width="stretch", config={"displayModeBar": False})
     with right, st.container(border=True):
         st.subheader("Latency in milliseconds")
@@ -335,6 +337,8 @@ def page_evaluation():
         "The benchmark covers the synthetic retail schema and a fixed question set. The SQL policy "
         "supports a subset of PostgreSQL, and validation results depend on that policy."
     )
+    with st.expander("Security checks"):
+        st.dataframe(report["security"]["cases"], hide_index=True, width="stretch")
     with st.expander("Case results"):
         st.dataframe(run["cases"], hide_index=True, width="stretch")
 
@@ -345,6 +349,7 @@ def main():
         """<style>
         .block-container {padding-top: 2.1rem; max-width: 1370px;}
         [data-testid="stSidebar"] {border-right: 1px solid #dae8e5;}
+        [data-testid="stAppDeployButton"] {display: none;}
         [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2 {letter-spacing: -.04em;}
         [data-testid="stHeading"] h1 {letter-spacing: -.045em;}
         [data-testid="stMetricValue"] {font-size: 1.6rem;}
@@ -368,13 +373,13 @@ def main():
             ),
             st.Page(
                 page_history,
-                title="Query History and Security",
+                title="Query History",
                 icon=":material/shield:",
                 url_path="history",
             ),
             st.Page(
                 page_evaluation,
-                title="Evaluation and Benchmarks",
+                title="Benchmarks",
                 icon=":material/monitoring:",
                 url_path="evaluation",
             ),
