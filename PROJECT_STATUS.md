@@ -11,3 +11,10 @@
 - Implemented reader-scoped schema discovery and a business glossary for reporting and prompt construction.
 - Verified 3 passing PostgreSQL-enabled tests, including primary and foreign keys, column types, and catalog exclusion.
 - Next milestone is structured SQL generation.
+
+## v0.3.0 completed
+
+- Implemented structured SQL drafts, prompt versioning, the Gemini SDK adapter, and a labeled deterministic mock.
+- Verified 8 passing PostgreSQL-enabled tests. Gemini request shape, usage and errors were exercised through SDK stubs.
+- Gemini model discovery reported missing credentials. Live model availability, quotas and generation remain unverified.
+- Next milestone is SQL policy validation and independent PostgreSQL privilege tests.

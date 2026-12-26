@@ -1,4 +1,10 @@
 # Changelog
+
+## v0.3.0
+
+- Added versioned Gemini structured generation and a labeled offline mock.
+- Added model discovery and sanitized provider error handling.
+
 ## v0.2.0
 
 - Added allowlisted PostgreSQL schema discovery and model context with column descriptions and relationships.

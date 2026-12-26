@@ -25,3 +25,9 @@ The fixed seed simulates 2025 orders and their subsequent returns. The 5,000 cus
 [Business glossary](docs/business-glossary.md)
 
 Schema discovery uses the local reader identity. It exposes columns, types, primary keys and relationships for the approved retail relations and builds a compact model context from metadata and the glossary.
+
+## SQL generation
+
+The default mock provider returns deterministic fixtures for six of the project’s sample questions. It requests clarification for unspecified category comparison periods and for questions outside its fixture set. Responses identify the provider and prompt version. The reporting reference date is December 31, 2025. “Last quarter” refers to July through September 2025.
+
+For live generation, set `GEMINI_API_KEY` in the private `.env`, then run `python -m queryguard.llm` to list models accessible to your project. Check the project’s available quota and select a model that supports structured output. Set `GEMINI_MODEL` to its identifier and `QUERYGUARD_PROVIDER=gemini` for the API. [Gemini structured outputs](https://ai.google.dev/gemini-api/docs/structured-output), [project rate limits](https://aistudio.google.com/rate-limit)
