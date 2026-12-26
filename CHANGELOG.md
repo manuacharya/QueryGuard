@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.7.0
+
+- Added deterministic business observations, filtered SQLite history, CSV export and rejection statistics.
+
 ## v0.6.0
 
 - Added deterministic chart selection and Plotly rendering for KPI, bar, line, donut and scatter views with table fallback.

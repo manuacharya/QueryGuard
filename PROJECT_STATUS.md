@@ -37,3 +37,8 @@
 
 - Verified four visualization tests covering chart families, sorting, missing values, numeric strings and detailed or empty results.
 - Next milestone is business insights and audit reporting.
+
+## v0.7.0 completed
+
+- Verified 14 analytics and API tests, including persisted audit data, credential redaction and revenue reconciliation.
+- Next milestone is the four-page dashboard.

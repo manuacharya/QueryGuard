@@ -1,5 +1,6 @@
 import os
 from contextlib import asynccontextmanager
+from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -8,7 +9,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -18,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 
+from queryguard.analytics import insights_for, safe_csv
 from queryguard.audit import AuditLog
 from queryguard.config import ENV_FILE
 from queryguard.executor import ExecutionError, execute
@@ -92,6 +94,15 @@ class QueryRequest(APIRequest):
         return self
 
 
+class HistoryFilters(BaseModel):
+    operation: Literal["query", "generate", "validate"] | None = None
+    validation: Literal["approved", "rejected", "not_run"] | None = None
+    execution: Literal["succeeded", "failed", "pending", "not_run"] | None = None
+    provider: Literal["mock", "gemini"] | None = None
+    limit: int = Field(default=50, ge=1, le=200)
+    offset: int = Field(default=0, ge=0, le=100000)
+
+
 class BodyLimitMiddleware:
     def __init__(self, app):
         self.app = app
@@ -163,7 +174,7 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
             if isinstance(app.state.provider, GeminiProvider):
                 app.state.provider.close()
 
-    app = FastAPI(title="QueryGuard", version="0.5.0", lifespan=lifespan)
+    app = FastAPI(title="QueryGuard", version=version("queryguard"), lifespan=lifespan)
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
@@ -338,12 +349,40 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
                 "sql": approved.sql,
                 "generation": generation,
                 "result": result,
+                "insights": insights_for(result),
                 "audit_id": audit_id,
             }
 
     @app.get("/history")
-    def history(limit: Annotated[int, Query(ge=1, le=200)] = 50):
-        return app.state.audit.history(limit)
+    def history(filters: Annotated[HistoryFilters, Query()]):
+        return app.state.audit.history(**filters.model_dump())
+
+    @app.get("/history.csv")
+    def history_csv(filters: Annotated[HistoryFilters, Query()]):
+        entries = app.state.audit.history(**filters.model_dump())
+        headings = (
+            "id",
+            "timestamp",
+            "operation",
+            "question",
+            "sql",
+            "provider",
+            "model",
+            "prompt_version",
+            "generation_ms",
+            "total_tokens",
+            "validation_status",
+            "execution_status",
+            "error_code",
+            "reason",
+            "execution_ms",
+            "row_count",
+        )
+        return Response(
+            safe_csv(headings, ([entry[key] for key in headings] for entry in entries)),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="queryguard-history.csv"'},
+        )
 
     @app.get("/statistics")
     def statistics():

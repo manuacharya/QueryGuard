@@ -1,5 +1,6 @@
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
+from os import getenv
 from pathlib import Path
 from sqlite3 import Row, connect
 from uuid import uuid4
@@ -31,6 +32,16 @@ class AuditLog:
                     row_count INTEGER
                 )
             """)
+            conn.execute("CREATE INDEX IF NOT EXISTS audit_timestamp ON query_audit (timestamp)")
+
+    @staticmethod
+    def redact(value: str | None) -> str | None:
+        if value is not None:
+            for key in ("POSTGRES_PASSWORD", "QUERYGUARD_READER_PASSWORD", "GEMINI_API_KEY"):
+                secret = getenv(key)
+                if secret:
+                    value = value.replace(secret, "[redacted]")
+        return value
 
     @contextmanager
     def connection(self):
@@ -64,8 +75,8 @@ class AuditLog:
                     audit_id,
                     datetime.now(UTC).isoformat(),
                     operation,
-                    question,
-                    statement,
+                    self.redact(question),
+                    self.redact(statement),
                     generation.provider if generation else None,
                     generation.model if generation else None,
                     generation.prompt_version if generation else None,
@@ -74,7 +85,7 @@ class AuditLog:
                     validation,
                     execution,
                     error_code,
-                    reason,
+                    self.redact(reason),
                 ),
             )
         return audit_id
@@ -90,15 +101,41 @@ class AuditLog:
                     error_code = ?, reason = ?
                 WHERE id = ?
                 """,
-                (status, duration_ms, row_count, error_code, reason, audit_id),
+                (status, duration_ms, row_count, error_code, self.redact(reason), audit_id),
             )
 
-    def history(self, limit: int):
+    def history(
+        self,
+        limit: int,
+        *,
+        offset: int = 0,
+        operation: str | None = None,
+        validation: str | None = None,
+        execution: str | None = None,
+        provider: str | None = None,
+    ):
         with self.connection() as conn:
             return [
                 dict(row)
                 for row in conn.execute(
-                    "SELECT * FROM query_audit ORDER BY timestamp DESC, id DESC LIMIT ?", (limit,)
+                    """
+                    SELECT * FROM query_audit
+                    WHERE (? IS NULL OR operation = ?) AND (? IS NULL OR validation_status = ?)
+                      AND (? IS NULL OR execution_status = ?) AND (? IS NULL OR provider = ?)
+                    ORDER BY timestamp DESC, id DESC LIMIT ? OFFSET ?
+                    """,
+                    (
+                        operation,
+                        operation,
+                        validation,
+                        validation,
+                        execution,
+                        execution,
+                        provider,
+                        provider,
+                        limit,
+                        offset,
+                    ),
                 )
             ]
 
@@ -108,8 +145,14 @@ class AuditLog:
                 SELECT count(*) FILTER (WHERE operation = 'query') AS query_attempts,
                        count(*) FILTER (WHERE execution_status = 'succeeded') AS succeeded,
                        count(*) FILTER (WHERE validation_status = 'rejected') AS rejected,
+                       count(*) FILTER (WHERE error_code = 'sql_policy') AS blocked,
                        count(*) FILTER (WHERE execution_status = 'failed') AS execution_errors,
                        avg(execution_ms) FILTER (WHERE execution_status = 'succeeded') AS average_ms
                 FROM query_audit
             """).fetchone()
-        return dict(row)
+            reasons = conn.execute("""
+                SELECT error_code, reason, count(*) AS attempts
+                FROM query_audit WHERE validation_status = 'rejected'
+                GROUP BY error_code, reason ORDER BY attempts DESC, reason LIMIT 12
+            """).fetchall()
+        return {**dict(row), "rejection_reasons": [dict(reason) for reason in reasons]}
