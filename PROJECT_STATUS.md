@@ -32,3 +32,8 @@
 - Smoke-tested the running HTTP server through health, question execution and statistics. The labeled mock returned South as the highest-revenue region at USD 3,234,675.04, agreeing with an independent payment-and-returns calculation.
 - Live Gemini access and project quotas remain unverified because a Gemini API key was unavailable.
 - Work paused at the requested v0.5.0 boundary. v0.6.0 covers automatic visualization.
+
+## v0.6.0 completed
+
+- Verified four visualization tests covering chart families, sorting, missing values, numeric strings and detailed or empty results.
+- Next milestone is business insights and audit reporting.

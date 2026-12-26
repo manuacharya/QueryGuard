@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0
+
+- Added deterministic chart selection and Plotly rendering for KPI, bar, line, donut and scatter views with table fallback.
+
 ## v0.5.0
 
 - Added the localhost FastAPI endpoints for schema, generation, validation, execution, history and statistics.
