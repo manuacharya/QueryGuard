@@ -42,3 +42,8 @@
 
 - Verified 14 analytics and API tests, including persisted audit data, credential redaction and revenue reconciliation.
 - Next milestone is the four-page dashboard.
+
+## v0.8.0 completed
+
+- Verified 11 API tests and a browser smoke test covering all four pages, actual mock-to-PostgreSQL query execution, a Plotly chart, schema samples and the evaluation empty state.
+- Next milestone is fixed reference evaluation and CI.

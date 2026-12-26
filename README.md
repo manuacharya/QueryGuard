@@ -62,3 +62,14 @@ curl -fsS http://127.0.0.1:8000/query \
 The API executes the exact normalized statement returned by the validator. A server-side cursor fetches at most 501 rows by default and returns at most 500, with a truncation indicator. This keeps the aggregate and ranking semantics of the original statement. Numeric and date values that require an exact textual representation, including monetary decimals, use JSON strings. PostgreSQL timeouts cancel blocked or long-running statements and the connection is closed on completion or failure. If the HTTP client disconnects during a query, PostgreSQL’s configured limits continue to bound execution.
 
 A generated query may retry once after a syntax or known schema/type error. Each attempt is validated and audited. Local history persists in `data/audit.sqlite3` and includes submitted questions and SQL. Use synthetic questions and data. Row limits, statement and lock timeouts, and the audit path are configurable in `.env`. The local API is intended for a single trusted operator.
+
+## Run the dashboard
+
+Keep the API running and start Streamlit in a second terminal from the repository root.
+
+```bash
+source .venv/bin/activate
+streamlit run src/queryguard/dashboard.py
+```
+
+Open [the dashboard](http://127.0.0.1:8501) and select an example question to try the offline pipeline. The Query History and Security page shows local records, filters, rejection reasons, and per-page CSV export.

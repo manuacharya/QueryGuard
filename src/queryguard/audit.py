@@ -56,6 +56,7 @@ class AuditLog:
         question=None,
         statement=None,
         generation=None,
+        draft=None,
         validation="not_run",
         execution="not_run",
         error_code=None,
@@ -77,9 +78,11 @@ class AuditLog:
                     operation,
                     self.redact(question),
                     self.redact(statement),
-                    generation.provider if generation else None,
-                    generation.model if generation else None,
-                    generation.prompt_version if generation else None,
+                    generation.provider if generation else (draft or {}).get("provider"),
+                    generation.model if generation else (draft or {}).get("model"),
+                    generation.prompt_version
+                    if generation
+                    else (draft or {}).get("prompt_version"),
                     generation.duration_ms if generation else None,
                     generation.total_tokens if generation else None,
                     validation,
@@ -89,6 +92,18 @@ class AuditLog:
                 ),
             )
         return audit_id
+
+    def approved_draft(self, audit_id: str):
+        with self.connection() as conn:
+            row = conn.execute(
+                """
+                SELECT question, sql, provider, model, prompt_version FROM query_audit
+                WHERE id = ? AND operation = 'generate' AND validation_status = 'approved'
+                  AND instr(sql, '[redacted]') = 0
+                """,
+                (audit_id,),
+            ).fetchone()
+        return dict(row) if row else None
 
     def finish(
         self, audit_id, *, status, duration_ms, row_count=None, error_code=None, reason=None

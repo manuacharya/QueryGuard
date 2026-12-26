@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse, Response
+from psycopg import sql as pg_sql
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -86,11 +87,12 @@ class ValidateRequest(APIRequest):
 class QueryRequest(APIRequest):
     question: Question | None = None
     sql: SQL | None = None
+    draft_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{32}$")] | None = None
 
     @model_validator(mode="after")
     def choose_input(self):
-        if (self.question is None) == (self.sql is None):
-            raise ValueError("Supply exactly one of question and sql.")
+        if sum(value is not None for value in (self.question, self.sql, self.draft_id)) != 1:
+            raise ValueError("Supply exactly one of question, sql, and draft_id.")
         return self
 
 
@@ -209,6 +211,30 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
     def schema():
         return {"schema": SCHEMA, "relations": current_schema().relations, "glossary": GLOSSARY}
 
+    @app.get("/sample/{name}")
+    def sample(name: str, limit: Annotated[int, Query(ge=1, le=20)] = 8):
+        discovered = current_schema()
+        relation = next((entry for entry in discovered.relations if entry.name == name), None)
+        if relation is None:
+            raise HTTPException(404, detail="This retail relation is not available.")
+        statement = pg_sql.SQL("SELECT * FROM {}").format(pg_sql.Identifier(SCHEMA, relation.name))
+        if relation.primary_key:
+            keys = pg_sql.SQL(", ").join(map(pg_sql.Identifier, relation.primary_key))
+            statement += pg_sql.SQL(" ORDER BY {}").format(keys)
+        statement += pg_sql.SQL(" LIMIT {}").format(pg_sql.Literal(limit))
+        try:
+            approved = validate(statement.as_string(), discovered.names)
+            return execute(
+                approved,
+                max_rows=limit,
+                statement_timeout_ms=settings.statement_timeout_ms,
+                lock_timeout_ms=settings.lock_timeout_ms,
+            )
+        except (ExecutionError, RejectedSQL):
+            raise HTTPException(
+                503, detail="The synthetic sample is temporarily unavailable."
+            ) from None
+
     @app.post("/generate")
     def generate(request: GenerateRequest):
         discovered = current_schema()
@@ -239,7 +265,7 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
         audit_id = app.state.audit.record(
             "generate",
             question=request.question,
-            statement=generation.draft.sql,
+            statement=approved.sql if approved else generation.draft.sql,
             generation=generation,
             validation="approved" if approved else "not_run",
         )
@@ -272,6 +298,13 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
         discovered = current_schema()
         audit = app.state.audit
         question = request.question
+        draft = None
+        submitted = request.sql
+        if request.draft_id:
+            draft = audit.approved_draft(request.draft_id)
+            if draft is None:
+                raise HTTPException(404, detail="No approved SQL draft matches this identifier.")
+            submitted = draft["sql"]
         retry = None
         for attempt in range(2):
             generation = draft_for("query", question, discovered, retry) if question else None
@@ -282,15 +315,16 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
                     "generation": generation,
                     "audit_id": audit_id,
                 }
-            statement = generation.draft.sql if generation else request.sql
+            statement = generation.draft.sql if generation else submitted
             try:
                 approved = validate(statement, discovered.names)
             except RejectedSQL as exc:
                 audit_id = audit.record(
                     "query",
-                    question=question,
+                    question=draft["question"] if draft else question,
                     statement=statement,
                     generation=generation,
+                    draft=draft,
                     validation="rejected",
                     error_code=exc.kind,
                     reason=str(exc),
@@ -304,9 +338,10 @@ def create_app(settings: APISettings | None = None, provider: Provider | None = 
 
             audit_id = audit.record(
                 "query",
-                question=question,
+                question=draft["question"] if draft else question,
                 statement=approved.sql,
                 generation=generation,
+                draft=draft,
                 validation="approved",
                 execution="pending",
             )

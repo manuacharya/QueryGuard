@@ -207,3 +207,25 @@ def test_postgres_timeouts_release_connection(tmp_path, postgres, statement_ms, 
             assert response.json()["detail"]["code"] == code
         recovered = client.post("/query", json={"sql": "SELECT COUNT(*) FROM orders"})
         assert recovered.status_code == 200, recovered.text
+
+
+@pytest.mark.postgres
+def test_dashboard_sample_and_approved_draft(tmp_path, postgres):
+    with client_for(tmp_path) as client:
+        sample = client.get("/sample/orders", params={"limit": 2}).json()
+        assert sample["row_count"] == 2
+        assert [row[0] for row in sample["rows"]] == [1, 2]
+        assert client.get("/sample/unapproved").status_code == 404
+        assert client.get("/sample/orders", params={"limit": 21}).status_code == 422
+        draft = client.post("/generate", json={"question": QUESTION}).json()
+        response = client.post("/query", json={"draft_id": draft["audit_id"]})
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert body["sql"] == draft["validated_sql"]
+        history = client.get("/history", params={"operation": "query", "provider": "mock"}).json()
+        assert len(history) == 1
+        assert history[0]["question"] == QUESTION
+        assert history[0]["generation_ms"] is None
+        assert client.post("/query", json={"draft_id": body["audit_id"]}).status_code == 404
+        csv = client.get("/history.csv", params={"operation": "query", "provider": "mock"})
+        assert csv.status_code == 200 and QUESTION in csv.text

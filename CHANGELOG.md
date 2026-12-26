@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.0
+
+- Added the four-page Streamlit dashboard, reviewed-draft execution, synthetic samples and CSV downloads.
+
 ## v0.7.0
 
 - Added deterministic business observations, filtered SQLite history, CSV export and rejection statistics.
