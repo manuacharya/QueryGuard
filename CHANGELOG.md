@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.0
+
+- Added the localhost FastAPI endpoints for schema, generation, validation, execution, history and statistics.
+- Added read-only server-side execution with row limits, timeouts and a single sanitized regeneration attempt.
+- Added persistent SQLite audit records and end-to-end PostgreSQL verification.
+
 ## v0.4.0
 
 - Added deny-by-default SQLGlot validation, scoped relation resolution, and query complexity limits.

@@ -24,3 +24,11 @@
 - Implemented SQLGlot AST validation with allowlisted SQL nodes, functions, relations and nested scopes.
 - Verified 41 passing PostgreSQL-enabled tests. Independent privilege checks confirmed the reader cannot write to business tables or create temporary tables even in a read-write transaction.
 - Next milestone is the FastAPI backend and controlled execution.
+
+## v0.5.0 completed
+
+- Implemented the seven localhost FastAPI endpoints, bounded PostgreSQL execution, one safe regeneration attempt for eligible errors, and persistent SQLite history and statistics.
+- Verified 51 passing tests with PostgreSQL enabled. The suite covered row limits, aggregate accuracy, error recovery, statement and lock timeouts, policy rejections, and persistence after restart. Ruff lint and format checks and `pip check` passed. Starlette's test client emitted one AnyIO deprecation warning.
+- Smoke-tested the running HTTP server through health, question execution and statistics. The labeled mock returned South as the highest-revenue region at USD 3,234,675.04, agreeing with an independent payment-and-returns calculation.
+- Live Gemini access and project quotas remain unverified because a Gemini API key was unavailable.
+- Work paused at the requested v0.5.0 boundary. v0.6.0 covers automatic visualization.
