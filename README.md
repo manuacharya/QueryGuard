@@ -119,11 +119,13 @@ QUERYGUARD_TEST_POSTGRES=1 pytest -q
 python -m queryguard.benchmark --output /tmp/queryguard-results.json
 ```
 
-The release benchmark checked 48 questions, reconciled 43 reference outputs, and blocked all 27 statements in the SQL security set. All 91 automated tests passed. The recorded measurements use the offline mock because live Gemini credentials were unavailable. Hosted CI can run after the repository is published.
+The release benchmark checked 48 questions, reconciled 43 reference outputs, and blocked all 27 statements in the SQL security set. All 91 automated tests passed. In a separate 12-question live run, Gemini 3.5 Flash-Lite answered 4 of 7 answerable questions and handled 4 of 5 expected clarifications. All 7 generated queries passed validation and executed. [Benchmark report](benchmarks/REPORT.md)
 
 To run a bounded live evaluation, first confirm project quotas and configure Gemini, then supply `--live-max-questions` and a quota-appropriate `--live-delay` in seconds. The report records mock and live runs separately.
 
 The screenshots were captured with Playwright on a running local app. To reproduce them, install the `screenshots` extra, start the API with the mock provider and run the dashboard from the repository root, then run `python scripts/capture_dashboard.py`. The capture adds a rejected validation and an approved retail query to local audit history. [Playwright browser launch options](https://playwright.dev/python/docs/api/class-browsertype)
+
+For live screenshots, start the API with `QUERYGUARD_PROVIDER=gemini python -m queryguard.api` and run `python scripts/capture_dashboard.py --provider gemini` after recording a live benchmark. The capture makes one Gemini generation request and executes the reviewed read-only draft. [Live query screenshot](docs/screenshots/ask-database-gemini.png) · [Live evaluation screenshot](docs/screenshots/evaluation-gemini.png)
 
 ## Known limitations
 

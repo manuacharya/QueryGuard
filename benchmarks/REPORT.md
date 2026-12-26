@@ -15,7 +15,7 @@ Recorded at 2026-12-26 16:37:46 UTC on Linux with Python 3.12.3, PostgreSQL 16.1
 | Expected clarifications or unsupported requests handled | 5/5 |
 | Unexpected clarifications on answerable questions | 38/43 |
 
-The five executed questions matched bundled demo fixtures. On the held-out split the mock requested clarification for all 38 answerable questions and correctly refrained from issuing SQL for the five ambiguous or unsupported questions. Live Gemini generation, accuracy, project quotas, latency, and token counts were unavailable because the release environment had no Gemini API key.
+The five executed questions matched bundled demo fixtures. On the held-out split the mock requested clarification for all 38 answerable questions and correctly refrained from issuing SQL for the five ambiguous or unsupported questions.
 
 | Difficulty | Answerable | Correct | Expected clarifications handled |
 | --- | ---: | ---: | ---: |
@@ -42,3 +42,29 @@ The five executed questions matched bundled demo fixtures. On the held-out split
 The run was sequential and capped results at 500 rows, statements at 3,000 ms, and lock waits at 500 ms. End-to-end timing excludes HTTP and Streamlit. In the all-questions sample, most mock responses stop at clarification. The executed-only row reports the complete pipeline for the five demo questions.
 
 [Machine-readable results](results.json) · [Evaluation methodology](../docs/evaluation.md)
+
+## Live Gemini follow-up
+
+Recorded at 2026-12-26 16:48:53 UTC with `gemini-3.5-flash-lite` and prompt `retail-sql-1`. The run attempted 12 of 12 planned cases from the same fixed corpus, with 12 seconds between attempts and one generation call per case. This is a bounded sample. The offline measurements above come from the original release run.
+
+| Measure | Observed result |
+| --- | ---: |
+| Correct answers | 4/7 |
+| Held-out correct answers | 4/6 |
+| Expected clarifications handled | 4/5 |
+| SQL generated | 7/12 |
+| SQL accepted by policy | 7/7 |
+| Accepted queries executed | 7/7 |
+| Provider-reported tokens | 15,208 across 11 responses |
+
+**Case outcomes.** 4 clarified, 4 correct, 3 incorrect, 1 invalid provider response.
+
+| Phase | Samples | P50 (ms) | P95 (ms) |
+| --- | ---: | ---: | ---: |
+| Gemini generation | 12 | 2593.7618 | 4755.8319 |
+| SQL validation | 7 | 4.9599 | 31.4421 |
+| PostgreSQL cursor declaration and fetch | 7 | 17.2453 | 180.2292 |
+| End to end, all attempted questions | 12 | 2818.6218 | 4919.9388 |
+| End to end, executed questions only | 7 | 2916.2562 | 4919.9388 |
+
+[Live query screenshot](../docs/screenshots/ask-database-gemini.png) · [Live evaluation screenshot](../docs/screenshots/evaluation-gemini.png)

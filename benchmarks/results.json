@@ -1059,11 +1059,424 @@
           "end_to_end_ms": 0.022448999516200274
         }
       ]
+    },
+    "gemini": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "prompt_version": "retail-sql-1",
+      "summary": {
+        "questions": 12,
+        "answerable": 7,
+        "sql_generated": 7,
+        "syntax_valid": 7,
+        "accepted": 7,
+        "executed": 7,
+        "correct": 4,
+        "clarification_expected": 5,
+        "clarification_correct": 4,
+        "unexpected_clarification": 0,
+        "incorrect_answers": 3,
+        "rates": {
+          "sql_generation": 0.583333,
+          "syntax_validity": 1.0,
+          "policy_acceptance": 1.0,
+          "execution_success": 1.0,
+          "correct_answer": 0.571429,
+          "clarification": 0.8,
+          "incorrect_answer": 0.428571
+        }
+      },
+      "difficulty": {
+        "easy": {
+          "questions": 4,
+          "answerable": 2,
+          "sql_generated": 2,
+          "syntax_valid": 2,
+          "accepted": 2,
+          "executed": 2,
+          "correct": 2,
+          "clarification_expected": 2,
+          "clarification_correct": 2,
+          "unexpected_clarification": 0,
+          "incorrect_answers": 0,
+          "rates": {
+            "sql_generation": 0.5,
+            "syntax_validity": 1.0,
+            "policy_acceptance": 1.0,
+            "execution_success": 1.0,
+            "correct_answer": 1.0,
+            "clarification": 1.0,
+            "incorrect_answer": 0.0
+          }
+        },
+        "medium": {
+          "questions": 5,
+          "answerable": 3,
+          "sql_generated": 3,
+          "syntax_valid": 3,
+          "accepted": 3,
+          "executed": 3,
+          "correct": 1,
+          "clarification_expected": 2,
+          "clarification_correct": 2,
+          "unexpected_clarification": 0,
+          "incorrect_answers": 2,
+          "rates": {
+            "sql_generation": 0.6,
+            "syntax_validity": 1.0,
+            "policy_acceptance": 1.0,
+            "execution_success": 1.0,
+            "correct_answer": 0.333333,
+            "clarification": 1.0,
+            "incorrect_answer": 0.666667
+          }
+        },
+        "hard": {
+          "questions": 3,
+          "answerable": 2,
+          "sql_generated": 2,
+          "syntax_valid": 2,
+          "accepted": 2,
+          "executed": 2,
+          "correct": 1,
+          "clarification_expected": 1,
+          "clarification_correct": 0,
+          "unexpected_clarification": 0,
+          "incorrect_answers": 1,
+          "rates": {
+            "sql_generation": 0.666667,
+            "syntax_validity": 1.0,
+            "policy_acceptance": 1.0,
+            "execution_success": 1.0,
+            "correct_answer": 0.5,
+            "clarification": 0.0,
+            "incorrect_answer": 0.5
+          }
+        }
+      },
+      "split": {
+        "held_out": {
+          "questions": 11,
+          "answerable": 6,
+          "sql_generated": 6,
+          "syntax_valid": 6,
+          "accepted": 6,
+          "executed": 6,
+          "correct": 4,
+          "clarification_expected": 5,
+          "clarification_correct": 4,
+          "unexpected_clarification": 0,
+          "incorrect_answers": 2,
+          "rates": {
+            "sql_generation": 0.545455,
+            "syntax_validity": 1.0,
+            "policy_acceptance": 1.0,
+            "execution_success": 1.0,
+            "correct_answer": 0.666667,
+            "clarification": 0.8,
+            "incorrect_answer": 0.333333
+          }
+        },
+        "demo": {
+          "questions": 1,
+          "answerable": 1,
+          "sql_generated": 1,
+          "syntax_valid": 1,
+          "accepted": 1,
+          "executed": 1,
+          "correct": 0,
+          "clarification_expected": 0,
+          "clarification_correct": 0,
+          "unexpected_clarification": 0,
+          "incorrect_answers": 1,
+          "rates": {
+            "sql_generation": 1.0,
+            "syntax_validity": 1.0,
+            "policy_acceptance": 1.0,
+            "execution_success": 1.0,
+            "correct_answer": 0.0,
+            "clarification": null,
+            "incorrect_answer": 1.0
+          }
+        }
+      },
+      "latency_ms": {
+        "generation": {
+          "n": 12,
+          "p50": 2593.7618,
+          "p95": 4755.8319
+        },
+        "validation": {
+          "n": 7,
+          "p50": 4.9599,
+          "p95": 31.4421
+        },
+        "postgres": {
+          "n": 7,
+          "p50": 17.2453,
+          "p95": 180.2292
+        },
+        "end_to_end": {
+          "n": 12,
+          "p50": 2818.6218,
+          "p95": 4919.9388
+        },
+        "end_to_end_executed": {
+          "n": 7,
+          "p50": 2916.2562,
+          "p95": 4919.9388
+        }
+      },
+      "tokens": {
+        "samples": 11,
+        "total": 15208
+      },
+      "cases": [
+        {
+          "id": "Q06",
+          "question": "How many orders are in each status?",
+          "difficulty": "easy",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "correct",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 3882.715081999777,
+          "validation_ms": 2.3672379975323565,
+          "postgres_ms": 11.433786006818991,
+          "tokens": 1324,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 3916.3220069967792
+        },
+        {
+          "id": "Q10",
+          "question": "How many products belong to each category?",
+          "difficulty": "medium",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "correct",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 2862.746311999217,
+          "validation_ms": 4.636982004740275,
+          "postgres_ms": 12.215811999340076,
+          "tokens": 1373,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2916.2561830016784
+        },
+        {
+          "id": "Q21",
+          "question": "How many loyalty customers were repeat customers on completed orders in 2025?",
+          "difficulty": "hard",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "correct",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 4688.810799001658,
+          "validation_ms": 31.44207299919799,
+          "postgres_ms": 67.59343799785711,
+          "tokens": 1492,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 4843.797458997869
+        },
+        {
+          "id": "Q45",
+          "question": "How did we do?",
+          "difficulty": "easy",
+          "split": "held_out",
+          "expected": "ambiguous",
+          "status": "clarified",
+          "sql_generated": false,
+          "syntax_valid": false,
+          "accepted": false,
+          "executed": false,
+          "generation_ms": 3128.731440003321,
+          "validation_ms": null,
+          "postgres_ms": null,
+          "tokens": 1303,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 3128.771321993554
+        },
+        {
+          "id": "Q44",
+          "question": "Which categories had declining sales?",
+          "difficulty": "medium",
+          "split": "held_out",
+          "expected": "ambiguous",
+          "status": "clarified",
+          "sql_generated": false,
+          "syntax_valid": false,
+          "accepted": false,
+          "executed": false,
+          "generation_ms": 1496.5600129944505,
+          "validation_ms": null,
+          "postgres_ms": null,
+          "tokens": 1302,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 1496.618627999851
+        },
+        {
+          "id": "Q48",
+          "question": "What was the return rate for the best products?",
+          "difficulty": "hard",
+          "split": "held_out",
+          "expected": "ambiguous",
+          "status": "invalid_provider_response",
+          "sql_generated": false,
+          "syntax_valid": false,
+          "accepted": false,
+          "executed": false,
+          "generation_ms": 3068.7619099990116,
+          "validation_ms": null,
+          "postgres_ms": null,
+          "tokens": null,
+          "model": null,
+          "end_to_end_ms": 3068.764644995099
+        },
+        {
+          "id": "Q47",
+          "question": "Which employees earned a sales bonus?",
+          "difficulty": "easy",
+          "split": "held_out",
+          "expected": "unsupported",
+          "status": "clarified",
+          "sql_generated": false,
+          "syntax_valid": false,
+          "accepted": false,
+          "executed": false,
+          "generation_ms": 2377.897161000874,
+          "validation_ms": null,
+          "postgres_ms": null,
+          "tokens": 1307,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2377.974612994876
+        },
+        {
+          "id": "Q46",
+          "question": "What is our return on advertising spend by campaign?",
+          "difficulty": "medium",
+          "split": "held_out",
+          "expected": "unsupported",
+          "status": "clarified",
+          "sql_generated": false,
+          "syntax_valid": false,
+          "accepted": false,
+          "executed": false,
+          "generation_ms": 2321.5869890045724,
+          "validation_ms": null,
+          "postgres_ms": null,
+          "tokens": 1309,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2321.685078997689
+        },
+        {
+          "id": "Q01",
+          "question": "Which region generated the highest revenue?",
+          "difficulty": "medium",
+          "split": "demo",
+          "expected": "answer",
+          "status": "incorrect",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 2593.761803000234,
+          "validation_ms": 16.917430999455974,
+          "postgres_ms": 180.22924899560167,
+          "tokens": 1580,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2818.6217609982123
+        },
+        {
+          "id": "Q07",
+          "question": "How many synthetic customers are in the database?",
+          "difficulty": "easy",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "correct",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 2374.478411002201,
+          "validation_ms": 1.6374670012737624,
+          "postgres_ms": 3.7195879995124415,
+          "tokens": 1312,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2407.591985000181
+        },
+        {
+          "id": "Q11",
+          "question": "List South branch IDs and names in ascending ID order.",
+          "difficulty": "medium",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "incorrect",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 2195.9230069987825,
+          "validation_ms": 4.959944999427535,
+          "postgres_ms": 17.24529199418612,
+          "tokens": 1324,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 2258.2856049994007
+        },
+        {
+          "id": "Q23",
+          "question": "Calculate total gross profit for 2025 orders net of eligible returns.",
+          "difficulty": "hard",
+          "split": "held_out",
+          "expected": "answer",
+          "status": "incorrect",
+          "sql_generated": true,
+          "syntax_valid": true,
+          "accepted": true,
+          "executed": true,
+          "generation_ms": 4755.831927002873,
+          "validation_ms": 6.665581997367553,
+          "postgres_ms": 125.54083800205262,
+          "tokens": 1582,
+          "model": "gemini-3.5-flash-lite",
+          "end_to_end_ms": 4919.938810999156
+        }
+      ]
     }
   },
   "live": {
-    "status": "skipped",
-    "reason": "GEMINI_API_KEY was unavailable."
+    "status": "completed",
+    "requested": 12,
+    "attempted": 12,
+    "recorded_utc": "2026-12-26T16:48:53.101729+00:00",
+    "minimum_delay_seconds": 12,
+    "environment": {
+      "python": "3.12.3",
+      "os": "Linux-7.0.0-56-generic-x86_64-with-glibc2.39",
+      "postgres": "16.14",
+      "logical_cpus_available": 4,
+      "peak_process_rss_kib": 225304,
+      "timing_scope": "Single-process sequential run, no HTTP or Streamlit overhead",
+      "reference_date": "2025-12-31",
+      "query_limits": {
+        "max_rows": 500,
+        "statement_timeout_ms": 3000,
+        "lock_timeout_ms": 500
+      },
+      "question_sha256": "17be7c46a7fbb66eeeb644f6ec3875cc0b1bc4bca233233e820cfabcf84c2449",
+      "dataset": {
+        "questions": 48,
+        "answerable": 43,
+        "held_out": 43
+      }
+    }
   },
   "security": {
     "passed": 33,

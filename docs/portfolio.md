@@ -16,5 +16,5 @@
 6. **Why compare results rather than SQL strings?** Different joins, CTEs, and filters can produce the same correct result. The evaluator compares values, preserving duplicates and order when the question requires it.
 7. **How do you calculate net revenue?** Sum completed checkout line amounts after discount and subtract the independently rounded refunded amounts for eligible returned units.
 8. **What makes the results reproducible?** A fixed random seed, a versioned prompt, a fixed reference date, committed expected results, pinned direct dependencies, and a PostgreSQL integration workflow.
-9. **Why was the live benchmark skipped?** The release environment lacked a Gemini API key. The measured mock performance covers offline pipeline behavior.
+9. **What did the live benchmark measure?** Gemini 3.5 Flash-Lite returned matching results for 4 of 7 answerable questions, including 4 of 6 held-out answerable questions. All 7 generated queries passed the policy and executed, demonstrating that SQL safety and answer correctness are separate outcomes.
 10. **When does the dashboard use a table?** Tables handle empty, highly detailed, or otherwise unsuitable results. Chart options depend on column types, missing values, and category counts.

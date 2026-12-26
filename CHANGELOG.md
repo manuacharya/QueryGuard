@@ -1,5 +1,10 @@
 # Changelog
 
+## Live evaluation follow-up
+
+- Recorded a 12-question Gemini 3.5 Flash-Lite evaluation against the existing reference corpus and preserved the offline benchmark.
+- Captured the live Gemini query and evaluation views from the local dashboard.
+
 ## v1.0.0
 
 - Released the complete local application with reproducible benchmark results, four browser-captured dashboard screenshots, setup and security documentation, and portfolio material.

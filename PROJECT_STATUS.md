@@ -59,3 +59,10 @@
 - Passed 91 tests with PostgreSQL, Ruff lint and format checks, and pip dependency verification. Starlette emitted one AnyIO deprecation warning in its test client.
 - All 33 reported security checks passed. Five offline mock executions matched references. No Gemini credential was available for live model or quota verification.
 - Release completed and tagged locally. The repository and GitHub Actions workflow remain local pending publication approval.
+
+## Live Gemini evaluation completed
+
+- Ran a bounded 12-question Gemini 3.5 Flash-Lite evaluation with the fixed corpus and prompt `retail-sql-1`.
+- Gemini matched 4 of 7 answerable references, including 4 of 6 held-out references, and handled 4 of 5 expected clarifications. All 7 generated queries passed validation and executed. One response failed structured output validation.
+- Saved the live measurements and captured separate screenshots of the Gemini-generated query and the live benchmark view. Retained the original offline measurements.
+- Verified 91 PostgreSQL-enabled tests and the local Chrome capture.

@@ -287,6 +287,11 @@ def page_evaluation():
         )
     if live["status"] == "skipped":
         st.caption(f"Live evaluation unavailable · {live['reason']}")
+    elif selected == "gemini" and live["status"] == "partial":
+        st.warning(
+            f"Partial live run · {live['attempted']} of {live['requested']} planned attempts."
+        )
+    st.caption(f"Model · {run['model'] or 'Unavailable'} · Prompt · {run['prompt_version']}")
     first, second, third, fourth = st.columns(4)
     first.metric("Questions", overall["questions"])
     second.metric("Correct answers", f"{overall['correct']}/{overall['answerable']}")
@@ -314,7 +319,8 @@ def page_evaluation():
             margin={"l": 45, "r": 10, "t": 15, "b": 30},
             yaxis_title="Correct answers",
         )
-        figure.update_yaxes(dtick=1, rangemode="tozero")
+        max_correct = max(values["correct"] for _, values in breakdown)
+        figure.update_yaxes(dtick=1, range=[0, max_correct + 0.75])
         st.plotly_chart(figure, width="stretch", config={"displayModeBar": False})
     with right, st.container(border=True):
         st.subheader("Latency in milliseconds")
