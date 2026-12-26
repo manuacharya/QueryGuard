@@ -1,0 +1,434 @@
+[
+  {
+    "id": "Q01",
+    "difficulty": "medium",
+    "question": "Which region generated the highest revenue?",
+    "split": "demo",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH refunds AS (\n  SELECT i.order_id, SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS value\n  FROM returns r JOIN order_items i ON i.id = r.order_item_id\n  WHERE r.returned_on <= DATE '2025-12-31' GROUP BY i.order_id\n)\n\nSELECT r.name AS region, SUM(p.captured_amount - COALESCE(f.value, 0)) AS revenue\nFROM payments p JOIN orders o ON o.id = p.order_id\nJOIN branches b ON b.id = o.branch_id JOIN regions r ON r.id = b.region_id\nLEFT JOIN refunds f ON f.order_id = o.id\nGROUP BY r.name ORDER BY revenue DESC, r.name LIMIT 1"
+  },
+  {
+    "id": "Q02",
+    "difficulty": "hard",
+    "question": "What were the top five products by profit?",
+    "split": "demo",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n\nSELECT p.name, SUM(n.net_sales) - SUM(n.unit_cost * n.retained_units) AS profit\nFROM net_lines n JOIN products p ON p.id = n.product_id\nGROUP BY p.name ORDER BY profit DESC, p.name LIMIT 5"
+  },
+  {
+    "id": "Q03",
+    "difficulty": "medium",
+    "question": "Compare monthly sales during the last quarter.",
+    "split": "demo",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH refunds AS (\n  SELECT i.order_id, SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS value\n  FROM returns r JOIN order_items i ON i.id = r.order_item_id\n  WHERE r.returned_on <= DATE '2025-12-31' GROUP BY i.order_id\n)\n\nSELECT DATE_TRUNC('month', o.ordered_on) AS month,\n       SUM(p.captured_amount) - SUM(COALESCE(f.value, 0)) AS revenue\nFROM orders o JOIN payments p ON p.order_id = o.id\nLEFT JOIN refunds f ON f.order_id = o.id\nWHERE o.ordered_on >= DATE '2025-07-01' AND o.ordered_on < DATE '2025-10-01'\nGROUP BY 1 ORDER BY 1"
+  },
+  {
+    "id": "Q04",
+    "difficulty": "medium",
+    "question": "What percentage of orders were returned?",
+    "split": "demo",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (\n  WHERE EXISTS (\n    SELECT 1 FROM order_items i JOIN returns r ON r.order_item_id = i.id\n    WHERE i.order_id = o.id AND r.returned_on <= DATE '2025-12-31'\n  )\n) / NULLIF(COUNT(*), 0), 2) AS return_rate\nFROM orders o WHERE o.status = 'completed'"
+  },
+  {
+    "id": "Q05",
+    "difficulty": "hard",
+    "question": "Rank branches by revenue within each region?",
+    "split": "demo",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH refunds AS (\n  SELECT i.order_id, SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS value\n  FROM returns r JOIN order_items i ON i.id = r.order_item_id\n  WHERE r.returned_on <= DATE '2025-12-31' GROUP BY i.order_id\n)\n,\nrollup AS (\n  SELECT r.name AS region, b.name AS branch,\n         SUM(p.captured_amount - COALESCE(f.value, 0)) AS revenue\n  FROM orders o JOIN payments p ON p.order_id = o.id\n  JOIN branches b ON b.id = o.branch_id JOIN regions r ON r.id = b.region_id\n  LEFT JOIN refunds f ON f.order_id = o.id\n  GROUP BY r.name, b.name\n)\nSELECT region, branch, revenue, DENSE_RANK() OVER (PARTITION BY region ORDER BY revenue DESC)\nFROM rollup ORDER BY region, 4, branch"
+  },
+  {
+    "id": "Q06",
+    "difficulty": "easy",
+    "question": "How many orders are in each status?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT status, COUNT(*) FROM orders GROUP BY status"
+  },
+  {
+    "id": "Q07",
+    "difficulty": "easy",
+    "question": "How many synthetic customers are in the database?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT COUNT(*) FROM customers"
+  },
+  {
+    "id": "Q08",
+    "difficulty": "easy",
+    "question": "List up to five products priced below $20, cheapest then by product ID.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT id, name, list_price FROM products WHERE list_price < 20 ORDER BY list_price, id LIMIT 5"
+  },
+  {
+    "id": "Q09",
+    "difficulty": "easy",
+    "question": "Show the five latest orders by order date, using descending ID to break ties.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT id, ordered_on, status FROM orders ORDER BY ordered_on DESC, id DESC LIMIT 5"
+  },
+  {
+    "id": "Q10",
+    "difficulty": "medium",
+    "question": "How many products belong to each category?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT c.name, COUNT(p.id) FROM categories c LEFT JOIN products p ON p.category_id = c.id GROUP BY c.name"
+  },
+  {
+    "id": "Q11",
+    "difficulty": "medium",
+    "question": "List South branch IDs and names in ascending ID order.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT b.id, b.name FROM branches b JOIN regions r ON r.id = b.region_id\nWHERE r.name = 'South' ORDER BY b.id"
+  },
+  {
+    "id": "Q12",
+    "difficulty": "medium",
+    "question": "What is the count of customers by home region?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT r.name, COUNT(c.id) FROM regions r LEFT JOIN customers c ON c.home_region_id = r.id\nGROUP BY r.name"
+  },
+  {
+    "id": "Q13",
+    "difficulty": "medium",
+    "question": "Show the minimum and maximum catalog prices for each category.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT c.name, MIN(p.list_price), MAX(p.list_price) FROM products p\nJOIN categories c ON c.id = p.category_id GROUP BY c.name"
+  },
+  {
+    "id": "Q14",
+    "difficulty": "easy",
+    "question": "What was the average original payment by payment method?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT method, AVG(captured_amount) FROM payments GROUP BY method"
+  },
+  {
+    "id": "Q15",
+    "difficulty": "easy",
+    "question": "How many completed orders were there by channel?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT channel, COUNT(*) FROM orders WHERE status = 'completed' GROUP BY channel"
+  },
+  {
+    "id": "Q16",
+    "difficulty": "easy",
+    "question": "How many cancelled orders were placed in January 2025?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT COUNT(*) FROM orders WHERE status = 'cancelled'\nAND ordered_on >= DATE '2025-01-01' AND ordered_on < DATE '2025-02-01'"
+  },
+  {
+    "id": "Q17",
+    "difficulty": "easy",
+    "question": "What are the earliest and latest dates on which any order was placed?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT MIN(ordered_on), MAX(ordered_on) FROM orders"
+  },
+  {
+    "id": "Q18",
+    "difficulty": "easy",
+    "question": "How many return lines were received in 2025 for each return reason?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT reason, COUNT(*) FROM returns WHERE returned_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'\nGROUP BY reason"
+  },
+  {
+    "id": "Q19",
+    "difficulty": "easy",
+    "question": "How many units were received as returns in calendar year 2025?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT SUM(quantity) FROM returns WHERE returned_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'"
+  },
+  {
+    "id": "Q20",
+    "difficulty": "easy",
+    "question": "What was the total originally captured amount across all payments before refunds?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT SUM(captured_amount) FROM payments"
+  },
+  {
+    "id": "Q21",
+    "difficulty": "hard",
+    "question": "How many loyalty customers were repeat customers on completed orders in 2025?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH repeat_buyers AS (\n SELECT o.customer_id FROM orders o JOIN customers c ON c.id = o.customer_id\n WHERE c.segment = 'loyalty' AND o.status = 'completed'\n   AND o.ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'\n GROUP BY o.customer_id HAVING COUNT(*) >= 2\n)\nSELECT COUNT(*) FROM repeat_buyers"
+  },
+  {
+    "id": "Q22",
+    "difficulty": "medium",
+    "question": "What was total net merchandise revenue for 2025 orders?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH refunds AS (\n  SELECT i.order_id, SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS value\n  FROM returns r JOIN order_items i ON i.id = r.order_item_id\n  WHERE r.returned_on <= DATE '2025-12-31' GROUP BY i.order_id\n)\n\nSELECT SUM(p.captured_amount - COALESCE(f.value, 0))\nFROM payments p JOIN orders o ON o.id = p.order_id\nLEFT JOIN refunds f ON f.order_id = o.id\nWHERE o.ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'"
+  },
+  {
+    "id": "Q23",
+    "difficulty": "hard",
+    "question": "Calculate total gross profit for 2025 orders net of eligible returns.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n\nSELECT SUM(net_sales - retained_units * unit_cost) FROM net_lines\nWHERE ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'"
+  },
+  {
+    "id": "Q24",
+    "difficulty": "hard",
+    "question": "What was net average order value on completed orders in 2025?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH refunds AS (\n  SELECT i.order_id, SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS value\n  FROM returns r JOIN order_items i ON i.id = r.order_item_id\n  WHERE r.returned_on <= DATE '2025-12-31' GROUP BY i.order_id\n)\n\nSELECT SUM(p.captured_amount - COALESCE(f.value, 0)) / NULLIF(COUNT(*), 0)\nFROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN refunds f ON f.order_id = o.id\nWHERE o.ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'"
+  },
+  {
+    "id": "Q25",
+    "difficulty": "hard",
+    "question": "For each branch, what percentage of completed orders had a return by December 31, 2025?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH returned AS (\n SELECT DISTINCT i.order_id FROM returns r JOIN order_items i ON i.id = r.order_item_id\n WHERE r.returned_on <= DATE '2025-12-31'\n)\nSELECT b.name, 100.0 * COUNT(r.order_id) / NULLIF(COUNT(o.id), 0)\nFROM branches b LEFT JOIN orders o ON o.branch_id = b.id AND o.status = 'completed'\nLEFT JOIN returned r ON r.order_id = o.id GROUP BY b.name"
+  },
+  {
+    "id": "Q26",
+    "difficulty": "hard",
+    "question": "Rank regions by completed order volume, breaking ties alphabetically with a row number.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH totals AS (\n SELECT r.name, COUNT(o.id) AS volume FROM regions r JOIN branches b ON b.region_id = r.id\n JOIN orders o ON o.branch_id = b.id WHERE o.status = 'completed' GROUP BY r.name\n)\nSELECT name, volume, ROW_NUMBER() OVER (ORDER BY volume DESC, name) FROM totals ORDER BY 3"
+  },
+  {
+    "id": "Q27",
+    "difficulty": "medium",
+    "question": "Give monthly completed order counts in 2025, earliest month first.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT DATE_TRUNC('month', ordered_on) AS month, COUNT(*) FROM orders\nWHERE status = 'completed' AND ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'\nGROUP BY 1 ORDER BY 1"
+  },
+  {
+    "id": "Q28",
+    "difficulty": "medium",
+    "question": "Find December 2025's three busiest dates by completed order count and break ties by date.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT ordered_on, COUNT(*) AS volume FROM orders WHERE status = 'completed'\nAND ordered_on BETWEEN DATE '2025-12-01' AND DATE '2025-12-31'\nGROUP BY ordered_on ORDER BY volume DESC, ordered_on LIMIT 3"
+  },
+  {
+    "id": "Q29",
+    "difficulty": "hard",
+    "question": "Show monthly net revenue and its running total for 2025, in month order.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n,\nmonthly AS (\n SELECT DATE_TRUNC('month', ordered_on) AS month, SUM(net_sales) AS revenue\n FROM net_lines GROUP BY 1\n)\nSELECT month, revenue, SUM(revenue) OVER (ORDER BY month ROWS UNBOUNDED PRECEDING)\nFROM monthly ORDER BY month"
+  },
+  {
+    "id": "Q30",
+    "difficulty": "medium",
+    "question": "Count all orders by calendar quarter in 2025, in chronological order.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT DATE_TRUNC('quarter', ordered_on) AS quarter, COUNT(*) FROM orders\nWHERE ordered_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31' GROUP BY 1 ORDER BY 1"
+  },
+  {
+    "id": "Q31",
+    "difficulty": "hard",
+    "question": "What percentage of total 2025 net revenue came from each product category?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n,\ncategories_totals AS (\n SELECT c.name, SUM(n.net_sales) AS revenue FROM net_lines n\n JOIN products p ON p.id = n.product_id JOIN categories c ON c.id = p.category_id\n GROUP BY c.name\n)\nSELECT name, 100.0 * revenue / NULLIF(SUM(revenue) OVER (), 0) FROM categories_totals"
+  },
+  {
+    "id": "Q32",
+    "difficulty": "medium",
+    "question": "Which three categories had the most returned units received in 2025? Break ties by name.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT c.name, SUM(r.quantity) AS units FROM returns r JOIN order_items i ON i.id = r.order_item_id\nJOIN products p ON p.id = i.product_id JOIN categories c ON c.id = p.category_id\nWHERE r.returned_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'\nGROUP BY c.name ORDER BY units DESC, c.name LIMIT 3"
+  },
+  {
+    "id": "Q33",
+    "difficulty": "hard",
+    "question": "Show the five highest-revenue weeks for 2025 orders, with Monday start dates and earlier weeks first for ties.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n\nSELECT DATE_TRUNC('week', ordered_on) AS week, SUM(net_sales) AS revenue\nFROM net_lines GROUP BY 1 ORDER BY revenue DESC, week LIMIT 5"
+  },
+  {
+    "id": "Q34",
+    "difficulty": "medium",
+    "question": "What percentage of orders were cancelled in each sales channel?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT channel, 100.0 * COUNT(*) FILTER (WHERE status = 'cancelled') / COUNT(*)\nFROM orders GROUP BY channel"
+  },
+  {
+    "id": "Q35",
+    "difficulty": "medium",
+    "question": "What was the quantity-weighted average discount rate on completed December 2025 order lines?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT SUM(i.quantity * i.discount_rate) / NULLIF(SUM(i.quantity), 0)\nFROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'completed'\nAND o.ordered_on BETWEEN DATE '2025-12-01' AND DATE '2025-12-31'"
+  },
+  {
+    "id": "Q36",
+    "difficulty": "hard",
+    "question": "Which five Electronics products sold the most retained units in the West in 2025, with alphabetical ties?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n\nSELECT p.name, SUM(n.retained_units) AS units FROM net_lines n\nJOIN products p ON p.id = n.product_id JOIN categories c ON c.id = p.category_id\nJOIN branches b ON b.id = n.branch_id JOIN regions r ON r.id = b.region_id\nWHERE c.name = 'Electronics' AND r.name = 'West' GROUP BY p.name\nORDER BY units DESC, p.name LIMIT 5"
+  },
+  {
+    "id": "Q37",
+    "difficulty": "hard",
+    "question": "How many completed orders included at least three distinct products?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT COUNT(*) FROM (\n SELECT o.id FROM orders o JOIN order_items i ON i.order_id = o.id\n WHERE o.status = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT i.product_id) >= 3\n) qualifying"
+  },
+  {
+    "id": "Q38",
+    "difficulty": "medium",
+    "question": "Which selling region had the highest average originally captured payment? Break ties by region name.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT r.name, AVG(p.captured_amount) AS average FROM payments p JOIN orders o ON o.id = p.order_id\nJOIN branches b ON b.id = o.branch_id JOIN regions r ON r.id = b.region_id\nGROUP BY r.name ORDER BY average DESC, r.name LIMIT 1"
+  },
+  {
+    "id": "Q39",
+    "difficulty": "medium",
+    "question": "Group refund amounts received in 2025 by receipt month, earliest first.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "SELECT DATE_TRUNC('month', r.returned_on) AS month,\n       SUM(ROUND(r.quantity * i.unit_price * (1 - i.discount_rate), 2)) AS refund\nFROM returns r JOIN order_items i ON i.id = r.order_item_id\nWHERE r.returned_on BETWEEN DATE '2025-01-01' AND DATE '2025-12-31' GROUP BY 1 ORDER BY 1"
+  },
+  {
+    "id": "Q40",
+    "difficulty": "hard",
+    "question": "Give November and December 2025 monthly net revenue and the change from the previous displayed month, in month order.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n,\nmonthly AS (\n SELECT DATE_TRUNC('month', ordered_on) AS month, SUM(net_sales) AS revenue\n FROM net_lines WHERE ordered_on >= DATE '2025-11-01' GROUP BY 1\n)\nSELECT month, revenue, revenue - LAG(revenue) OVER (ORDER BY month) AS change\nFROM monthly ORDER BY month"
+  },
+  {
+    "id": "Q41",
+    "difficulty": "hard",
+    "question": "Which product category contributed the highest percentage of South region net revenue in 2025? Break ties by category name.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": true,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n,\nrollup AS (\n SELECT c.name, SUM(n.net_sales) AS revenue FROM net_lines n\n JOIN branches b ON b.id = n.branch_id JOIN regions r ON r.id = b.region_id\n JOIN products p ON p.id = n.product_id JOIN categories c ON c.id = p.category_id\n WHERE r.name = 'South' GROUP BY c.name\n)\nSELECT name, 100.0 * revenue / NULLIF(SUM(revenue) OVER (), 0) AS contribution\nFROM rollup ORDER BY contribution DESC, name LIMIT 1"
+  },
+  {
+    "id": "Q42",
+    "difficulty": "hard",
+    "question": "What was 2025 net merchandise revenue by customer segment?",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "WITH net_lines AS (\n  SELECT o.id AS order_id, o.customer_id, o.branch_id, o.ordered_on, i.product_id,\n         i.quantity - COALESCE(r.quantity, 0) AS retained_units,\n         i.unit_cost,\n         ROUND(i.quantity * i.unit_price * (1 - i.discount_rate), 2)\n           - ROUND(COALESCE(r.quantity, 0) * i.unit_price * (1 - i.discount_rate), 2) AS net_sales\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  LEFT JOIN returns r ON r.order_item_id = i.id AND r.returned_on <= DATE '2025-12-31'\n  WHERE o.status = 'completed' AND o.ordered_on <= DATE '2025-12-31'\n)\n\nSELECT c.segment, SUM(n.net_sales) FROM net_lines n JOIN customers c ON c.id = n.customer_id\nGROUP BY c.segment"
+  },
+  {
+    "id": "Q43",
+    "difficulty": "hard",
+    "question": "Which branches exceeded the overall average captured payment? Return branch name and mean payment.",
+    "split": "held_out",
+    "expected": "answer",
+    "ordered": false,
+    "reference_sql": "SELECT b.name, AVG(p.captured_amount) FROM branches b JOIN orders o ON o.branch_id = b.id\nJOIN payments p ON p.order_id = o.id GROUP BY b.name\nHAVING AVG(p.captured_amount) > (SELECT AVG(captured_amount) FROM payments)"
+  },
+  {
+    "id": "Q44",
+    "difficulty": "medium",
+    "question": "Which categories had declining sales?",
+    "split": "held_out",
+    "expected": "ambiguous",
+    "ordered": false,
+    "reference_sql": null
+  },
+  {
+    "id": "Q45",
+    "difficulty": "easy",
+    "question": "How did we do?",
+    "split": "held_out",
+    "expected": "ambiguous",
+    "ordered": false,
+    "reference_sql": null
+  },
+  {
+    "id": "Q46",
+    "difficulty": "medium",
+    "question": "What is our return on advertising spend by campaign?",
+    "split": "held_out",
+    "expected": "unsupported",
+    "ordered": false,
+    "reference_sql": null
+  },
+  {
+    "id": "Q47",
+    "difficulty": "easy",
+    "question": "Which employees earned a sales bonus?",
+    "split": "held_out",
+    "expected": "unsupported",
+    "ordered": false,
+    "reference_sql": null
+  },
+  {
+    "id": "Q48",
+    "difficulty": "hard",
+    "question": "What was the return rate for the best products?",
+    "split": "held_out",
+    "expected": "ambiguous",
+    "ordered": false,
+    "reference_sql": null
+  }
+]

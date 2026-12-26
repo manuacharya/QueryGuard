@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.9.0
+
+- Added a 48-question evaluation corpus, 43 expected result snapshots, security regression cases, and a GitHub Actions workflow.
+
 ## v0.8.0
 
 - Added the four-page Streamlit dashboard, reviewed-draft execution, synthetic samples and CSV downloads.

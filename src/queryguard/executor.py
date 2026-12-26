@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from math import isfinite
@@ -28,6 +28,7 @@ class QueryResult:
     row_count: int
     truncated: bool
     duration_ms: float
+    type_oids: list[int] = field(default_factory=list)
 
 
 class ExecutionError(Exception):
@@ -72,6 +73,7 @@ def execute(
                 fetched = cursor.fetchmany(max_rows + 1)
                 duration = (perf_counter() - started) * 1000
                 columns = [column.name for column in cursor.description]
+                type_oids = [column.type_code for column in cursor.description]
     except psycopg.Error as exc:
         duration = (perf_counter() - started) * 1000
         code = exc.sqlstate
@@ -107,4 +109,4 @@ def execute(
         ) from None
 
     rows = [[json_cell(value) for value in row] for row in fetched[:max_rows]]
-    return QueryResult(columns, rows, len(rows), len(fetched) > max_rows, duration)
+    return QueryResult(columns, rows, len(rows), len(fetched) > max_rows, duration, type_oids)

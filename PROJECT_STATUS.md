@@ -47,3 +47,8 @@
 
 - Verified 11 API tests and a browser smoke test covering all four pages, actual mock-to-PostgreSQL query execution, a Plotly chart, schema samples and the evaluation empty state.
 - Next milestone is fixed reference evaluation and CI.
+
+## v0.9.0 completed
+
+- Verified all 43 reference results against PostgreSQL and passed the complete 91-test suite. Local lint and formatting passed. Hosted GitHub Actions has not run.
+- Next milestone is benchmark measurement, documentation, and browser screenshots.
