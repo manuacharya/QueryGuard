@@ -5,3 +5,9 @@
 - Implemented the Python 3.12 package, PostgreSQL Compose service, and deterministic synthetic retail data.
 - Verified PostgreSQL health and 2 passing tests, including live checks for payment reconciliation and return integrity.
 - Next milestone is automatic schema discovery and the business glossary.
+
+## v0.2.0 completed
+
+- Implemented reader-scoped schema discovery and a business glossary for reporting and prompt construction.
+- Verified 3 passing PostgreSQL-enabled tests, including primary and foreign keys, column types, and catalog exclusion.
+- Next milestone is structured SQL generation.

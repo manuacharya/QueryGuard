@@ -1,4 +1,8 @@
 # Changelog
+## v0.2.0
+
+- Added allowlisted PostgreSQL schema discovery and model context with column descriptions and relationships.
+- Documented retail metrics and transaction grain.
 
 ## v0.1.0
 
